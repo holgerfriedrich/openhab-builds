@@ -220,6 +220,35 @@ jobs:
           name: openhab-addons-b${{ github.run_number }}
           path: openhab-distro/distributions/openhab-addons/target/*.kar
           retention-days: 30
+      - name: Build Debian Packages
+        run: |
+          gh repo clone openhab/openhab-linuxpkg -- --depth 1
+          cd openhab-linuxpkg
+          mkdir -p build
+          cp ../openhab-distro/distributions/openhab/target/openhab-5.3.0-SNAPSHOT.tar.gz build/
+          cp ../openhab-distro/distributions/openhab-addons/target/openhab-addons-5.3.0-SNAPSHOT.kar build/
+          # Gradle 7.4.2 does not run on Java 21; skip downloads, they fetch main builds from ci.openhab.org;
+          # no build number set, so the version is 5.3.0~<timestamp>, distinct from the ~S<n> repo snapshots
+          JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew -PopenHABSnapshotVersion=5.3.0 \
+            distro-Deb-openhab-snapshot distro-Deb-openhab-addons-snapshot \
+            -x download-openhab-snapshot -x download-openhab-addons-snapshot
+          ls -l build/distributions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload Core Debian Package
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          name: openhab-deb-b${{ github.run_number }}
+          path: openhab-linuxpkg/build/distributions/openhab_*.deb
+          retention-days: 30
+      - name: Upload Addons Debian Package
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          name: openhab-addons-deb-b${{ github.run_number }}
+          path: openhab-linuxpkg/build/distributions/openhab-addons_*.deb
+          retention-days: 30
       - name: Show Resolver Status
         if: ${{ !cancelled() }}
         run: |
