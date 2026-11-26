@@ -1,4 +1,4 @@
-name: Build Karaf 4.5.0 
+name: Build Test MAIN
 
 on:
   push:
